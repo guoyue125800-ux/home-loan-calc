@@ -1,0 +1,143 @@
+<!-- 页② 提前还款试算：参数带入 → 已还期数/提前还款额 → 两方案对比 + 新计划表 -->
+<view class="page">
+
+  <view class="card">
+    <view class="input-row card-head">
+      <view class="card-title" style="flex: 1;">贷款参数</view>
+      <view class="btn-ghost" bindtap="bringIn">从房贷计算带入</view>
+    </view>
+    <view class="field">
+      <text class="label">贷款本金（万）</text>
+      <view class="input-row">
+        <input class="input" type="digit" value="{{principalWan}}" bindinput="onPrincipalWan" placeholder="如 100" />
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">年利率（%）</text>
+      <view class="input-row">
+        <input class="input input-mini" type="digit" value="{{annualRatePct}}" bindinput="onRate" placeholder="如 3.5" />
+        <text class="unit">%</text>
+      </view>
+      <view class="note">组合贷请按商贷/公积金分别试算，利率以合同加减点为准。</view>
+    </view>
+    <view class="field">
+      <text class="label">贷款期限</text>
+      <view class="input-row">
+        <slider class="slider" min="{{sliderYears.min}}" max="{{sliderYears.max}}" step="{{sliderYears.step}}"
+          value="{{years}}" activeColor="#14513b" block-size="24"
+          bindchanging="onYearsSlide" bindchange="onYearsSlide" />
+        <input class="input input-mini" type="number" value="{{years}}" bindinput="onYearsInput" />
+        <text class="unit">年</text>
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">还款方式</text>
+      <view class="seg" style="flex: none; width: 400rpx;">
+        <view class="seg-item {{repayType === 'payment' ? 'on' : ''}}" bindtap="onRepayType" data-type="payment">等额本息</view>
+        <view class="seg-item {{repayType === 'principal' ? 'on' : ''}}" bindtap="onRepayType" data-type="principal">等额本金</view>
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">已还期数</text>
+      <view class="input-row">
+        <slider class="slider" min="{{sliderAfter.min}}" max="{{sliderAfter.max}}" step="{{sliderAfter.step}}"
+          value="{{afterMonths}}" activeColor="#14513b" block-size="24"
+          bindchanging="onAfterSlide" bindchange="onAfterSlide" />
+        <input class="input input-mini" type="number" value="{{afterMonths}}" bindinput="onAfterInput" />
+        <text class="unit">期</text>
+      </view>
+      <view class="note" wx:if="{{previewRemainingText}}">{{previewRemainingText}}</view>
+    </view>
+    <view class="field">
+      <text class="label">提前还款金额（万，按本金计）</text>
+      <view class="input-row">
+        <input class="input" type="digit" value="{{prepayWan}}" bindinput="onPrepayWan" placeholder="如 10" />
+      </view>
+      <view class="note">部分银行对提前还款起点金额、时点与次数有约定，办理前请先向贷款行确认。</view>
+    </view>
+  </view>
+
+  <button class="btn-main" bindtap="calc">开始试算</button>
+  <view class="error-text" wx:if="{{error}}">{{error}}</view>
+
+  <!-- 结果：结清分支 / 两方案对比 -->
+  <view class="card result-card" wx:if="{{result}}">
+    <view class="stat-row">
+      <view class="stat-cell"><text class="stat-label">还款前剩余本金</text><text class="stat-num">{{result.beforeText}}</text></view>
+      <view class="stat-cell"><text class="stat-label">提前还款</text><text class="stat-num">{{result.prepayText}}</text></view>
+      <view class="stat-cell"><text class="stat-label">还款后剩余本金</text><text class="stat-num">{{result.afterText}}</text></view>
+      <view class="stat-cell"><text class="stat-label">原计划剩余利息</text><text class="stat-num">{{result.originalInterestText}}</text></view>
+    </view>
+
+    <block wx:if="{{result.settled}}">
+      <view class="settled-box">
+        <view class="settled-title">本次按一次结清测算</view>
+        <view class="note">{{result.settledNote}}</view>
+        <view class="note">提前结清后不再产生后续利息，实际结清金额以银行出具清单为准（可能含当期利息与违约金条款）。</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="warn-text note" wx:if="{{result.warning}}">{{result.warning}}</view>
+      <view class="plan-row">
+        <view class="plan-card {{result.picked === item.key ? 'picked' : ''}}"
+          wx:for="{{result.plans}}" wx:key="key"
+          bindtap="pickPlan" data-key="{{item.key}}">
+          <view class="plan-head">
+            <text class="plan-title">{{item.title}}</text>
+            <text class="plan-badge" wx:if="{{item.better}}">更省</text>
+          </view>
+          <view class="plan-line" wx:for="{{item.lines}}" wx:for-item="line" wx:key="*this">{{line}}</view>
+          <view class="plan-saved">省利息 {{item.savedText}} 元</view>
+        </view>
+      </view>
+      <view class="note">点选方案可查看对应的新还款计划表；缩短期限总省息一般更多，减少月供则释放每月现金流，按自身需要选择。</view>
+      <view class="btn-ghost" bindtap="toggleSchedule">新还款计划表（{{result.picked === 'shorten' ? '缩短期限' : '减少月供'}}）{{showSchedule ? '▲' : '▼'}}</view>
+    </block>
+  </view>
+
+  <!-- 新还款计划表 -->
+  <view class="card" wx:if="{{result && !result.settled && showSchedule}}">
+    <view class="pinned-row">
+      <text>首期第 {{schedule.firstRow.no}} 期 还款 {{schedule.firstRow.paymentText}} 元</text>
+      <text>末期第 {{schedule.lastRow.no}} 期 还款 {{schedule.lastRow.paymentText}} 元</text>
+    </view>
+    <view class="tabs">
+      <view class="tab {{scheduleTab === 'year' ? 'on' : ''}}" bindtap="onScheduleTab" data-tab="year">按年汇总</view>
+      <view class="tab {{scheduleTab === 'month' ? 'on' : ''}}" bindtap="onScheduleTab" data-tab="month">按月明细</view>
+    </view>
+    <block wx:if="{{scheduleTab === 'year'}}">
+      <view class="thead">
+        <text class="col-ym">年份</text><text class="col-num">还款</text><text class="col-num">利息</text><text class="col-num">本金</text><text class="col-num">期末余额</text>
+      </view>
+      <view class="trow" wx:for="{{schedule.yearly}}" wx:key="label">
+        <text class="col-ym">{{item.label}}</text><text class="col-num">{{item.paymentText}}</text><text class="col-num">{{item.interestText}}</text><text class="col-num">{{item.principalText}}</text><text class="col-num">{{item.balanceText}}</text>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="thead">
+        <text class="col-ym">期数</text><text class="col-num">还款</text><text class="col-num">利息</text><text class="col-num">本金</text><text class="col-num">剩余本金</text>
+      </view>
+      <view class="trow" wx:for="{{schedule.monthlyPages[schedule.pageIdx]}}" wx:key="no">
+        <text class="col-ym">第{{item.no}}期</text><text class="col-num">{{item.paymentText}}</text><text class="col-num">{{item.interestText}}</text><text class="col-num">{{item.principalText}}</text><text class="col-num">{{item.balanceText}}</text>
+      </view>
+      <view class="pager">
+        <view class="btn-ghost" bindtap="prevMonthPage" disabled="{{schedule.pageIdx === 0}}">上一页</view>
+        <text class="pager-label">第 {{schedule.pageIdx * 12 + 1}}–{{schedule.pageIdx * 12 + schedule.monthlyPages[schedule.pageIdx].length}} 期 / 共 {{schedule.totalMonths}} 期</text>
+        <view class="btn-ghost" bindtap="nextMonthPage" disabled="{{schedule.pageIdx >= schedule.monthlyPages.length - 1}}">下一页</view>
+      </view>
+    </block>
+    <view class="note">新计划表按"提前还款后剩余本金 + 原利率 + 新期限"重排，银行实际扣款以合同为准。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title" bindtap="toggleNotes">口径说明 {{showNotes ? '▲' : '▼'}}</view>
+    <block wx:if="{{showNotes}}">
+      <view class="note-item" wx:for="{{notes}}" wx:key="title">
+        <text class="note-title">{{item.title}}</text>
+        <text class="note-body">{{item.text}}</text>
+      </view>
+      <view class="disclaimer">{{disclaimer}}</view>
+    </block>
+  </view>
+
+</view>

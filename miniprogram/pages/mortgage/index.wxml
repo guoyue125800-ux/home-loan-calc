@@ -1,0 +1,256 @@
+<!-- 页① 房贷计算：贷款方式/金额/利率/期限/还款方式 → 结果卡 + 计划表 + 口径说明 -->
+<view class="page">
+
+  <view class="card">
+    <view class="card-title">贷款方式</view>
+    <view class="seg">
+      <view class="seg-item {{mode === 'commercial' ? 'on' : ''}}" bindtap="onMode" data-mode="commercial">商贷</view>
+      <view class="seg-item {{mode === 'fund' ? 'on' : ''}}" bindtap="onMode" data-mode="fund">公积金</view>
+      <view class="seg-item {{mode === 'combined' ? 'on' : ''}}" bindtap="onMode" data-mode="combined">组合贷</view>
+    </view>
+  </view>
+
+  <!-- 金额区：组合贷为两栏拆分，单笔模式支持"直接输贷款额/从总价推算" -->
+  <view class="card" wx:if="{{mode === 'combined'}}">
+    <view class="card-title">贷款金额</view>
+    <view class="field">
+      <text class="label">商贷部分（万）</text>
+      <view class="input-row">
+        <input class="input" type="digit" value="{{commercialWan}}" bindinput="onCommercialWan" placeholder="如 100" />
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">公积金部分（万）</text>
+      <view class="input-row">
+        <input class="input" type="digit" value="{{fundWan}}" bindinput="onFundWan" placeholder="如 40" />
+      </view>
+    </view>
+    <view class="note">两笔分别按各自利率摊销后汇总；某笔填 0 则按另一笔单算。</view>
+  </view>
+
+  <view class="card" wx:if="{{mode !== 'combined'}}">
+    <view class="card-title">贷款金额</view>
+    <view class="seg" style="margin-bottom: 16rpx;">
+      <view class="seg-item {{source === 'loan' ? 'on' : ''}}" bindtap="onSource" data-source="loan">直接输贷款额</view>
+      <view class="seg-item {{source === 'total' ? 'on' : ''}}" bindtap="onSource" data-source="total">从总价推算</view>
+    </view>
+    <block wx:if="{{source === 'loan'}}">
+      <view class="field">
+        <text class="label">贷款金额</text>
+        <view class="input-row">
+          <input class="input" type="digit" wx:if="{{unit === 'wan'}}" value="{{loanWan}}" bindinput="onLoanWan" placeholder="如 100" />
+          <input class="input" type="digit" wx:else value="{{loanYuan}}" bindinput="onLoanYuan" placeholder="如 1000000" />
+          <view class="seg" style="flex: none; width: 160rpx;">
+            <view class="seg-item {{unit === 'wan' ? 'on' : ''}}" bindtap="onUnit" data-unit="wan">万</view>
+            <view class="seg-item {{unit === 'yuan' ? 'on' : ''}}" bindtap="onUnit" data-unit="yuan">元</view>
+          </view>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="field">
+        <text class="label">房屋总价（万）</text>
+        <view class="input-row">
+          <input class="input" type="digit" value="{{totalWan}}" bindinput="onTotalWan" placeholder="如 150" />
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">首付比例（%）</text>
+        <view class="input-row">
+          <input class="input input-mini" type="digit" value="{{downRatioPct}}" bindinput="onDownRatio" placeholder="如 15" />
+          <text class="unit">%</text>
+        </view>
+        <view class="note" wx:if="{{previewLoanText}}">{{previewLoanText}}</view>
+        <view class="note">首套二套住宅商贷最低 15%，组合贷/公积金最低 20%，以银行核实为准。</view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 利率区 -->
+  <view class="card">
+    <view class="card-title">年利率</view>
+    <view class="field" wx:if="{{mode !== 'fund'}}">
+      <text class="label">商贷年利率（%）</text>
+      <view class="input-row">
+        <input class="input input-mini" type="digit" value="{{commercialRatePct}}" bindinput="onCommercialRate" />
+        <text class="unit">%</text>
+      </view>
+      <view class="note">预填 LPR {{commercialRatePct}}（{{lprDate}} 发布），银行加减点待核验，实际以合同为准，请按报价手填。</view>
+    </view>
+    <block wx:if="{{mode !== 'commercial'}}">
+      <view class="field">
+        <text class="label">公积金年利率（%）</text>
+        <view class="input-row">
+          <input class="input input-mini" type="digit" value="{{fundRatePct}}" bindinput="onFundRate" disabled="{{fundRateAuto}}" />
+          <text class="unit">%</text>
+          <view class="seg" style="flex: none; width: 220rpx; margin-left: 16rpx;">
+            <view class="seg-item {{fundRateAuto ? 'on' : ''}}" bindtap="onFundRateMode" data-mode="auto">自动取档</view>
+            <view class="seg-item {{!fundRateAuto ? 'on' : ''}}" bindtap="onFundRateMode" data-mode="manual">手填</view>
+          </view>
+        </view>
+        <view class="note" wx:if="{{fundRateAuto}}">按套数与期限自动取现行档位（≤5年/＞5年 × 首套/二套）。</view>
+        <view class="note" wx:else>已切换手填，请以公积金中心最新公告为准。</view>
+      </view>
+      <view class="field">
+        <text class="label">套数</text>
+        <view class="seg" style="flex: none; width: 320rpx;">
+          <view class="seg-item {{houseCount === 1 ? 'on' : ''}}" bindtap="onHouseCount" data-value="1">首套</view>
+          <view class="seg-item {{houseCount === 2 ? 'on' : ''}}" bindtap="onHouseCount" data-value="2">二套</view>
+        </view>
+        <view class="note">公积金利率与额度均分首套/二套档，套数口径以公积金中心审核为准。</view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 期限 -->
+  <view class="card">
+    <view class="card-title">贷款期限</view>
+    <view class="input-row">
+      <slider class="slider" min="{{sliderYears.min}}" max="{{sliderYears.max}}" step="{{sliderYears.step}}"
+        value="{{years}}" activeColor="#14513b" block-size="24"
+        bindchanging="onYearsSlide" bindchange="onYearsSlide" />
+      <input class="input input-mini" type="number" value="{{years}}" bindinput="onYearsInput" />
+      <text class="unit">年</text>
+    </view>
+    <view class="note">商贷一般最长 30 年；公积金期限不超过 30 年，且受退休后 5 年、70 周岁约束。</view>
+  </view>
+
+  <!-- 还款方式 -->
+  <view class="card">
+    <view class="card-title">还款方式</view>
+    <view class="seg">
+      <view class="seg-item {{repayType === 'payment' ? 'on' : ''}}" bindtap="onRepayType" data-type="payment">等额本息</view>
+      <view class="seg-item {{repayType === 'principal' ? 'on' : ''}}" bindtap="onRepayType" data-type="principal">等额本金</view>
+    </view>
+    <view class="note" wx:if="{{repayType === 'payment'}}">每月还款额固定，前期利息占比高；适合收入稳定、前期压力要小的人群。</view>
+    <view class="note" wx:else>每月本金固定、月供逐月递减，总利息更少但前期月供更高；银行一般按"首月还款额 2 倍 + 500 元"核流水。</view>
+  </view>
+
+  <!-- 贴息参考（仅商贷） -->
+  <view class="card" wx:if="{{mode === 'commercial'}}">
+    <view class="input-row">
+      <view style="flex: 1;">
+        <view class="card-title">首套贴息参考测算</view>
+        <view class="note" style="margin-top: 0;">2026-10-01 起暂定一年：首套 + 面积 ≤120㎡ + 总价 ≤150 万同时满足，利率名义降 1 个百分点（≤100 万部分、最长 5 年）。</view>
+      </view>
+      <switch checked="{{subsidyOn}}" bindchange="onSubsidyToggle" color="#14513b" />
+    </view>
+    <block wx:if="{{subsidyOn}}">
+      <view class="field">
+        <text class="label">家庭住房情况</text>
+        <view class="seg" style="flex: none; width: 320rpx;">
+          <view class="seg-item {{houseCount === 1 ? 'on' : ''}}" bindtap="onHouseCount" data-value="1">首套（唯一住房）</view>
+          <view class="seg-item {{houseCount === 2 ? 'on' : ''}}" bindtap="onHouseCount" data-value="2">二套</view>
+        </view>
+        <view class="note">贴息仅面向家庭首套住房。</view>
+      </view>
+      <view class="field">
+        <text class="label">住房面积（㎡）</text>
+        <view class="input-row">
+          <input class="input input-mini" type="digit" value="{{subsidyArea}}" bindinput="onSubsidyArea" placeholder="如 89" />
+          <text class="unit">㎡</text>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">房屋总价（万）</text>
+        <view class="input-row">
+          <input class="input" type="digit" value="{{subsidyTotalWan}}" bindinput="onSubsidyTotal" placeholder="如 140" />
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <button class="btn-main" bindtap="calc">开始测算</button>
+  <view class="error-text" wx:if="{{error}}">{{error}}</view>
+
+  <!-- 结果卡 -->
+  <view class="card result-card" wx:if="{{result}}">
+    <view class="hero" wx:if="{{result.repayType === 'payment'}}">
+      <view class="hero-label">每月月供（元）</view>
+      <view class="hero-num">{{result.monthlyText}}</view>
+    </view>
+    <block wx:else>
+      <view class="hero-pair">
+        <view class="hero-half">
+          <view class="hero-label">首月月供（元）</view>
+          <view class="hero-num hero-num-sm">{{result.firstText}}</view>
+        </view>
+        <view class="hero-half">
+          <view class="hero-label">末月月供（元）</view>
+          <view class="hero-num hero-num-sm">{{result.lastText}}</view>
+        </view>
+      </view>
+      <view class="note" wx:if="{{result.decreaseText}}">每月约递减 {{result.decreaseText}} 元</view>
+    </block>
+    <view class="sum-row">
+      <view class="sum-cell"><text class="sum-label">贷款总额</text><text class="sum-num">{{result.loanText}}</text></view>
+      <view class="sum-cell"><text class="sum-label">利息总额</text><text class="sum-num">{{result.totalInterestText}}</text></view>
+      <view class="sum-cell"><text class="sum-label">还款总额</text><text class="sum-num">{{result.totalPaymentText}}</text></view>
+    </view>
+    <view class="part-row" wx:for="{{result.parts}}" wx:key="name">
+      <text class="part-name">{{item.name}}</text>
+      <text class="part-main">{{item.mainText}}</text>
+      <text class="part-interest">利息合计 {{item.interestText}} 元</text>
+    </view>
+
+    <!-- 贴息参考 -->
+    <view class="subsidy-box" wx:if="{{subsidyResult}}">
+      <view class="subsidy-title">首套贴息参考</view>
+      <block wx:if="{{subsidyResult.eligible}}">
+        <view class="subsidy-row"><text>贴息后月供</text><text class="subsidy-num">{{subsidyResult.monthlyText}} 元</text></view>
+        <view class="subsidy-row"><text>不含贴息月供</text><text class="subsidy-num">{{subsidyResult.withoutText}} 元</text></view>
+        <view class="subsidy-row"><text>前 5 年约省</text><text class="subsidy-num">{{subsidyResult.savingText}} 元</text></view>
+      </block>
+      <view class="note" wx:else>按当前条件暂不符合贴息三条件（首套 + 面积 ≤120㎡ + 总价 ≤150 万），仅供参考。</view>
+      <view class="note warn-text" wx:for="{{subsidyResult.caveats}}" wx:key="*this">{{item}}</view>
+    </view>
+
+    <view class="btn-ghost" bindtap="toggleSchedule">还款计划表 {{showSchedule ? '▲' : '▼'}}</view>
+  </view>
+
+  <!-- 还款计划表 -->
+  <view class="card" wx:if="{{result && showSchedule}}">
+    <view class="pinned-row">
+      <text>首期第 {{schedule.firstRow.no}} 期 还款 {{schedule.firstRow.paymentText}} 元</text>
+      <text>末期第 {{schedule.lastRow.no}} 期 还款 {{schedule.lastRow.paymentText}} 元</text>
+    </view>
+    <view class="tabs">
+      <view class="tab {{scheduleTab === 'year' ? 'on' : ''}}" bindtap="onScheduleTab" data-tab="year">按年汇总</view>
+      <view class="tab {{scheduleTab === 'month' ? 'on' : ''}}" bindtap="onScheduleTab" data-tab="month">按月明细</view>
+    </view>
+    <block wx:if="{{scheduleTab === 'year'}}">
+      <view class="thead">
+        <text class="col-ym">年份</text><text class="col-num">还款</text><text class="col-num">利息</text><text class="col-num">本金</text><text class="col-num">期末余额</text>
+      </view>
+      <view class="trow" wx:for="{{schedule.yearly}}" wx:key="label">
+        <text class="col-ym">{{item.label}}</text><text class="col-num">{{item.paymentText}}</text><text class="col-num">{{item.interestText}}</text><text class="col-num">{{item.principalText}}</text><text class="col-num">{{item.balanceText}}</text>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="thead">
+        <text class="col-ym">期数</text><text class="col-num">还款</text><text class="col-num">利息</text><text class="col-num">本金</text><text class="col-num">剩余本金</text>
+      </view>
+      <view class="trow" wx:for="{{schedule.monthlyPages[schedule.pageIdx]}}" wx:key="no">
+        <text class="col-ym">第{{item.no}}期</text><text class="col-num">{{item.paymentText}}</text><text class="col-num">{{item.interestText}}</text><text class="col-num">{{item.principalText}}</text><text class="col-num">{{item.balanceText}}</text>
+      </view>
+      <view class="pager">
+        <view class="btn-ghost" bindtap="prevMonthPage" disabled="{{schedule.pageIdx === 0}}">上一页</view>
+        <text class="pager-label">第 {{schedule.pageIdx * 12 + 1}}–{{schedule.pageIdx * 12 + schedule.monthlyPages[schedule.pageIdx].length}} 期 / 共 {{schedule.totalMonths}} 期</text>
+        <view class="btn-ghost" bindtap="nextMonthPage" disabled="{{schedule.pageIdx >= schedule.monthlyPages.length - 1}}">下一页</view>
+      </view>
+    </block>
+    <view class="note">金额为测算值，银行实际扣款以合同利率与放款日计息为准。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title" bindtap="toggleNotes">口径说明 {{showNotes ? '▲' : '▼'}}</view>
+    <block wx:if="{{showNotes}}">
+      <view class="note-item" wx:for="{{notes}}" wx:key="title">
+        <text class="note-title">{{item.title}}</text>
+        <text class="note-body">{{item.text}}</text>
+      </view>
+      <view class="disclaimer">{{disclaimer}}</view>
+    </block>
+  </view>
+
+</view>

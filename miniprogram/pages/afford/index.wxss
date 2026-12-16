@@ -1,0 +1,40 @@
+/* 页④ 购房能力私有样式：能力结论卡、公积金分解、判定条 */
+.slider { flex: 1; margin-right: 20rpx; }
+.card-head { align-items: center; }
+
+.result-card { margin-top: 8rpx; }
+.hero { text-align: center; padding: 8rpx 0 12rpx; }
+.hero-label { font-size: 24rpx; color: var(--ink-2); margin-bottom: 8rpx; }
+.hero-num { font-size: 60rpx; font-weight: 700; color: var(--brand); line-height: 1.2; }
+
+.quota-item { border-bottom: 1rpx solid var(--line); padding: 14rpx 0; }
+.quota-item:last-of-type { border-bottom: none; }
+.quota-item.capped { background: var(--brand-soft); border-radius: 10rpx; padding-left: 16rpx; padding-right: 16rpx; }
+.quota-line1 { display: flex; align-items: baseline; }
+.quota-label { font-size: 26rpx; font-weight: 600; flex: 1; }
+.quota-value { font-size: 30rpx; font-weight: 700; color: var(--brand); }
+.quota-badge { font-size: 20rpx; color: #fff; background: var(--brand); border-radius: 8rpx; padding: 2rpx 10rpx; margin-left: 12rpx; }
+.quota-formula { font-size: 22rpx; color: var(--ink-2); margin-top: 4rpx; }
+.quota-total { font-size: 26rpx; font-weight: 600; border-top: 2rpx solid var(--brand); margin-top: 8rpx; padding-top: 14rpx; }
+
+.pair-row { display: flex; flex-wrap: wrap; margin-bottom: 12rpx; }
+.pair-cell { width: 50%; margin-bottom: 12rpx; }
+.pair-label { display: block; font-size: 22rpx; color: var(--ink-2); margin-bottom: 4rpx; }
+.pair-num { font-size: 32rpx; font-weight: 600; }
+.pair-hl { color: var(--brand); }
+
+.verdict { border-radius: 10rpx; padding: 14rpx 20rpx; font-size: 26rpx; margin: 8rpx 0; }
+.verdict.ok { background: var(--brand-soft); color: var(--brand); }
+.verdict.bad { background: #f7e8de; color: #b26a00; }
+
+.ratio-line { display: flex; align-items: center; margin-bottom: 8rpx; }
+.ratio-num { font-size: 52rpx; font-weight: 700; color: var(--brand); margin-right: 20rpx; }
+.ratio-level { font-size: 26rpx; border-radius: 10rpx; padding: 6rpx 20rpx; }
+.lv-压力较小 { background: var(--brand-soft); color: var(--brand); }
+.lv-压力适中 { background: #faf3dd; color: #8a6d00; }
+.lv-压力偏高 { background: #f7e8de; color: #b26a00; }
+
+.note-item { margin-bottom: 14rpx; }
+.note-title { display: block; font-size: 24rpx; font-weight: 600; margin-bottom: 4rpx; }
+.note-body { display: block; font-size: 22rpx; color: var(--ink-2); line-height: 1.6; }
+.disclaimer { font-size: 22rpx; color: var(--ink-2); border-top: 1rpx solid var(--line); padding-top: 14rpx; line-height: 1.6; }

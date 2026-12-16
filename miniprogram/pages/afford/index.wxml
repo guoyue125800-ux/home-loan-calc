@@ -1,0 +1,217 @@
+<!-- 页④ 首付与购房能力评估：收入模式 → 资金与房价 → 贷款方式 → 能力结论 + 公积金分解 + 流水卡 -->
+<view class="page">
+
+  <view class="card">
+    <view class="card-title">月供预算</view>
+    <view class="seg" style="margin-bottom: 16rpx;">
+      <view class="seg-item {{incomeMode === 'budget' ? 'on' : ''}}" bindtap="onIncomeMode" data-mode="budget">按月供预算</view>
+      <view class="seg-item {{incomeMode === 'income' ? 'on' : ''}}" bindtap="onIncomeMode" data-mode="income">按月收入估算</view>
+    </view>
+    <block wx:if="{{incomeMode === 'budget'}}">
+      <view class="field">
+        <text class="label">每月可用于月供的预算（元）</text>
+        <view class="input-row">
+          <input class="input" type="digit" value="{{monthlyBudgetYuan}}" bindinput="onBudget" placeholder="如 5000" />
+          <text class="unit">元/月</text>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="field">
+        <text class="label">家庭月收入（元）</text>
+        <view class="input-row">
+          <input class="input" type="digit" value="{{monthlyIncomeYuan}}" bindinput="onIncome" placeholder="如 12000" />
+          <text class="unit">元/月</text>
+        </view>
+        <view class="note">按月供收入比 50% 参考线折算月供预算（本工具默认参考线，银行审核口径不一）。</view>
+      </view>
+      <view class="field">
+        <text class="label">已有月负债（元，可空）</text>
+        <view class="input-row">
+          <input class="input" type="digit" value="{{otherDebtYuan}}" bindinput="onOtherDebt" placeholder="车贷、信用卡分期等月还款合计" />
+          <text class="unit">元/月</text>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <view class="card">
+    <view class="card-title">资金与目标房价</view>
+    <view class="field">
+      <text class="label">可用于首付的资金（万）</text>
+      <view class="input-row">
+        <input class="input" type="digit" value="{{savingsWan}}" bindinput="onSavings" placeholder="如 30" />
+      </view>
+    </view>
+    <view class="field">
+      <text class="label">目标房价</text>
+      <view class="seg" style="margin-bottom: 16rpx;">
+        <view class="seg-item {{priceMode === 'none' ? 'on' : ''}}" bindtap="onPriceMode" data-mode="none">只算能力上限</view>
+        <view class="seg-item {{priceMode === 'total' ? 'on' : ''}}" bindtap="onPriceMode" data-mode="total">按总价</view>
+        <view class="seg-item {{priceMode === 'unit' ? 'on' : ''}}" bindtap="onPriceMode" data-mode="unit">按单价×面积</view>
+      </view>
+      <block wx:if="{{priceMode === 'total'}}">
+        <view class="input-row">
+          <input class="input" type="digit" value="{{totalPriceWan}}" bindinput="onTotalWan" placeholder="如 150" />
+          <text class="unit">万</text>
+        </view>
+      </block>
+      <block wx:if="{{priceMode === 'unit'}}">
+        <view class="field">
+          <text class="label">单价（元/㎡）</text>
+          <view class="input-row">
+            <input class="input" type="digit" value="{{unitPriceYuan}}" bindinput="onUnitPrice" placeholder="如 20000" />
+            <text class="unit">元/㎡</text>
+          </view>
+        </view>
+        <view class="field">
+          <text class="label">建筑面积（㎡）</text>
+          <view class="input-row">
+            <input class="input input-mini" type="digit" value="{{area}}" bindinput="onArea" placeholder="如 89.5" />
+            <text class="unit">㎡</text>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">贷款方式（最低首付 {{downRatioPct}}%）</view>
+    <view class="seg">
+      <view class="seg-item {{loanType === 'commercial' ? 'on' : ''}}" bindtap="onLoanType" data-type="commercial">商贷</view>
+      <view class="seg-item {{loanType === 'fund' ? 'on' : ''}}" bindtap="onLoanType" data-type="fund">公积金</view>
+      <view class="seg-item {{loanType === 'combined' ? 'on' : ''}}" bindtap="onLoanType" data-type="combined">组合贷</view>
+    </view>
+    <view class="field" wx:if="{{loanType !== 'fund'}}">
+      <text class="label">商贷年利率（%）</text>
+      <view class="input-row">
+        <input class="input input-mini" type="digit" value="{{commercialRatePct}}" bindinput="onRate" />
+        <text class="unit">%</text>
+      </view>
+      <view class="note">预填 LPR {{commercialRatePct}}，实际以合同加减点为准。</view>
+    </view>
+    <view class="field">
+      <text class="label">贷款期限</text>
+      <view class="input-row">
+        <slider class="slider" min="{{sliderYears.min}}" max="{{sliderYears.max}}" step="{{sliderYears.step}}"
+          value="{{years}}" activeColor="#14513b" block-size="24"
+          bindchanging="onYearsSlide" bindchange="onYearsSlide" />
+        <input class="input input-mini" type="number" value="{{years}}" bindinput="onYearsInput" />
+        <text class="unit">年</text>
+      </view>
+    </view>
+    <view class="field" wx:if="{{loanType !== 'commercial'}}">
+      <view class="input-row card-head">
+        <view class="label" style="flex: 1;">公积金额度测算（套数/余额/期限校验）</view>
+        <view class="btn-ghost" bindtap="toggleFund">{{showFund ? '收起' : '展开'}}</view>
+      </view>
+      <block wx:if="{{showFund}}">
+        <view class="field">
+          <text class="label">套数</text>
+          <view class="seg" style="flex: none; width: 320rpx;">
+            <view class="seg-item {{fund.houseCount === 1 ? 'on' : ''}}" bindtap="onFundHouseCount" data-value="1">首套</view>
+            <view class="seg-item {{fund.houseCount === 2 ? 'on' : ''}}" bindtap="onFundHouseCount" data-value="2">二套</view>
+          </view>
+        </view>
+        <view class="field">
+          <view class="input-row">
+            <view style="flex: 1;">
+              <text class="label">多子女家庭（额度上浮 20%）</text>
+            </view>
+            <switch checked="{{fund.multiChild}}" bindchange="onFundMulti" color="#14513b" />
+          </view>
+        </view>
+        <view class="field">
+          <text class="label">公积金账户余额（万）</text>
+          <view class="input-row">
+            <input class="input" type="digit" value="{{fund.balanceWan}}" bindinput="onFundBalance" placeholder="如 5" />
+          </view>
+          <view class="note">额度受"限额档/余额×20/房价比例"取最低，再向下取整到千位；还贷能力另审。</view>
+        </view>
+        <view class="field">
+          <text class="label">年龄 / 退休年龄（可选，用于期限校验）</text>
+          <view class="input-row">
+            <input class="input input-mini" type="number" value="{{fund.age}}" bindinput="onFundAge" placeholder="如 35" />
+            <text class="unit">岁</text>
+            <input class="input input-mini" type="number" value="{{fund.retirementAge}}" bindinput="onFundRetire" placeholder="如 60" />
+            <text class="unit">岁退休</text>
+          </view>
+          <view class="note">公积金期限不超过 30 年，且受"退休后 5 年、70 周岁"约束。</view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <button class="btn-main" bindtap="calc">开始评估</button>
+  <view class="error-text" wx:if="{{error}}">{{error}}</view>
+
+  <!-- 结果 -->
+  <block wx:if="{{result}}">
+    <view class="card result-card">
+      <view class="hero">
+        <view class="hero-label">预计最大可贷额</view>
+        <view class="hero-num">{{result.maxLoanText}}</view>
+        <view class="note">{{result.maxLoanNote}}</view>
+      </view>
+      <view class="warn-text note" wx:for="{{result.termWarnings}}" wx:key="*this">{{item}}</view>
+    </view>
+
+    <view class="card result-card" wx:if="{{result.fundItems}}">
+      <view class="card-title">公积金额度分解（取最低后向下取整到千位）</view>
+      <view class="quota-item {{item.capped ? 'capped' : ''}}" wx:for="{{result.fundItems}}" wx:key="label">
+        <view class="quota-line1">
+          <text class="quota-label">{{item.label}}</text>
+          <text class="quota-value">{{item.valueText}}{{item.valueText !== '另行审核' ? ' 万' : ''}}</text>
+          <text class="quota-badge" wx:if="{{item.capped}}">卡在这</text>
+        </view>
+        <view class="quota-formula">{{item.formula}}</view>
+      </view>
+      <view class="quota-total">额度上限：{{result.fundQuotaText}} 万（受"{{result.fundCappedBy}}"约束）</view>
+    </view>
+
+    <view class="card result-card" wx:if="{{result.targetTotalText}}">
+      <view class="card-title">首付与总价结论</view>
+      <view class="pair-row">
+        <view class="pair-cell"><text class="pair-label">目标总价</text><text class="pair-num">{{result.targetTotalText}}</text></view>
+        <view class="pair-cell"><text class="pair-label">最低首付（{{result.minDownRatioText}}）</text><text class="pair-num">{{result.minDownText}}</text></view>
+      </view>
+      <view class="verdict {{result.downEnough ? 'ok' : 'bad'}}">
+        {{result.downEnough ? '首付资金足够' : '首付还差 ' + result.downGapText + ' 万'}}
+      </view>
+      <view class="pair-row" wx:if="{{result.affordableText}}">
+        <view class="pair-cell"><text class="pair-label">可负担总价上限</text><text class="pair-num pair-hl">{{result.affordableText}}</text></view>
+      </view>
+      <view class="verdict {{result.gapOk ? 'ok' : 'bad'}}" wx:if="{{result.gapText}}">{{result.gapText}}</view>
+      <view class="note">{{result.downNote}}</view>
+    </view>
+
+    <view class="card result-card" wx:if="{{result.ratioText}}">
+      <view class="card-title">月供收入比</view>
+      <view class="ratio-line">
+        <text class="ratio-num">{{result.ratioText}}</text>
+        <text class="ratio-level lv-{{result.levelText}}">{{result.levelText}}</text>
+      </view>
+      <view class="note">{{result.ratioNote}}</view>
+    </view>
+
+    <view class="card result-card">
+      <view class="card-title">银行流水参考</view>
+      <view class="pair-row">
+        <view class="pair-cell"><text class="pair-label">建议准备月流水</text><text class="pair-num pair-hl">{{result.flowText}} 元</text></view>
+      </view>
+      <view class="note">{{result.flowNote}}</view>
+    </view>
+  </block>
+
+  <view class="card">
+    <view class="card-title" bindtap="toggleNotes">口径说明 {{showNotes ? '▲' : '▼'}}</view>
+    <block wx:if="{{showNotes}}">
+      <view class="note-item" wx:for="{{notes}}" wx:key="title">
+        <text class="note-title">{{item.title}}</text>
+        <text class="note-body">{{item.text}}</text>
+      </view>
+      <view class="disclaimer">{{disclaimer}}</view>
+    </block>
+  </view>
+
+</view>

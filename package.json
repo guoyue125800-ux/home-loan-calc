@@ -1,0 +1,1 @@
+{"description":"购房计算器：房贷计算/提前还款/税费估算/购房能力，纯前端，天津口径","license":"MIT","name":"home-loan-calc","scripts":{"preview":"node preview/server.cjs","test":"node --test tests/*.test.cjs"},"version":"1.0.0"}

@@ -1,0 +1,69 @@
+/* 主题：墨绿/米白，与选房笔记工程同风格。P0 仅骨架变量，随页面实现补充公共类。 */
+page {
+  --brand: #14513b;
+  --brand-soft: #e7efe9;
+  --bg: #f5f3ec;
+  --card: #ffffff;
+  --ink: #1a1a1a;
+  --ink-2: #6b6b6b;
+  --line: #e5e1d8;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 28rpx;
+}
+
+/* 公共组件类：卡片、分段选择、表单、主按钮（四页共用，页面私有样式在各页 wxss） */
+.card {
+  background: var(--card);
+  border-radius: 16rpx;
+  margin: 20rpx 24rpx;
+  padding: 24rpx;
+}
+.card-title { font-size: 28rpx; font-weight: 600; margin-bottom: 16rpx; }
+
+.seg { display: flex; background: var(--brand-soft); border-radius: 12rpx; padding: 4rpx; }
+.seg-item { flex: 1; text-align: center; padding: 14rpx 0; font-size: 26rpx; color: var(--ink-2); border-radius: 10rpx; }
+.seg-item.on { background: var(--card); color: var(--brand); font-weight: 600; }
+
+.field { margin-top: 20rpx; }
+.field:first-child { margin-top: 0; }
+.label { font-size: 26rpx; color: var(--ink-2); display: block; margin-bottom: 8rpx; }
+.input-row { display: flex; align-items: center; }
+.input {
+  flex: 1;
+  background: var(--bg);
+  border: 1rpx solid var(--line);
+  border-radius: 10rpx;
+  padding: 14rpx 20rpx;
+  font-size: 30rpx;
+}
+.input-mini { flex: none; width: 140rpx; text-align: center; }
+.input-row .unit { margin-left: 12rpx; font-size: 26rpx; color: var(--ink-2); flex: none; }
+.note { font-size: 22rpx; color: var(--ink-2); margin-top: 8rpx; line-height: 1.5; }
+.warn-text { color: #b26a00; }
+
+.btn-main {
+  background: var(--brand);
+  color: #fff;
+  border-radius: 44rpx;
+  font-size: 32rpx;
+  margin: 40rpx 24rpx;
+}
+.btn-main::after { border: none; }
+.btn-ghost {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-radius: 44rpx;
+  font-size: 26rpx;
+  display: inline-block;
+  padding: 8rpx 28rpx;
+  margin: 0;
+}
+.btn-ghost::after { border: none; }
+.btn-ghost[disabled] { color: var(--ink-2); background: var(--bg); }
+
+.error-text { color: #c0392b; font-size: 26rpx; margin: 0 32rpx 20rpx; }
+
+.tabs { display: flex; margin-bottom: 16rpx; }
+.tab { font-size: 26rpx; color: var(--ink-2); padding: 8rpx 24rpx 8rpx 0; }
+.tab.on { color: var(--brand); font-weight: 600; border-bottom: 4rpx solid var(--brand); }

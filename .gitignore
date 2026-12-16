@@ -1,0 +1,5 @@
+project.config.json
+project.private.config.json
+*.bak-*
+node_modules/
+.DS_Store

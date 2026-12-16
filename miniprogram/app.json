@@ -1,0 +1,41 @@
+{
+  "pages": [
+    "pages/mortgage/index",
+    "pages/prepay/index",
+    "pages/tax/index",
+    "pages/afford/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#f5f3ec",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "购房计算器",
+    "backgroundColor": "#f5f3ec",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#6b6b6b",
+    "selectedColor": "#14513b",
+    "backgroundColor": "#f5f3ec",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/mortgage/index",
+        "text": "房贷计算"
+      },
+      {
+        "pagePath": "pages/prepay/index",
+        "text": "提前还款"
+      },
+      {
+        "pagePath": "pages/tax/index",
+        "text": "税费估算"
+      },
+      {
+        "pagePath": "pages/afford/index",
+        "text": "购房能力"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

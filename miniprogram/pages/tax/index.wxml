@@ -1,0 +1,161 @@
+<!-- 页③ 购房税费估算：角色 → 成交价/面积/套数/年限/满五/个税方式 → 买卖分项卡 + 汇总表 -->
+<view class="page">
+
+  <view class="card">
+    <view class="card-title">角色</view>
+    <view class="seg">
+      <view class="seg-item {{role === 'both' ? 'on' : ''}}" bindtap="onRole" data-role="both">买卖双方</view>
+      <view class="seg-item {{role === 'buy' ? 'on' : ''}}" bindtap="onRole" data-role="buy">仅买房</view>
+      <view class="seg-item {{role === 'sell' ? 'on' : ''}}" bindtap="onRole" data-role="sell">仅卖房</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">成交价</view>
+    <view class="seg" style="margin-bottom: 16rpx;">
+      <view class="seg-item {{priceMode === 'total' ? 'on' : ''}}" bindtap="onPriceMode" data-mode="total">按总价</view>
+      <view class="seg-item {{priceMode === 'unit' ? 'on' : ''}}" bindtap="onPriceMode" data-mode="unit">按单价×面积</view>
+    </view>
+    <block wx:if="{{priceMode === 'total'}}">
+      <view class="field">
+        <text class="label">成交总价</text>
+        <view class="input-row">
+          <input class="input" type="digit" wx:if="{{unit === 'wan'}}" value="{{totalPriceWan}}" bindinput="onTotalWan" placeholder="如 200" />
+          <input class="input" type="digit" wx:else value="{{totalPriceWan}}" bindinput="onTotalWan" placeholder="如 2000000" />
+          <view class="seg" style="flex: none; width: 160rpx;">
+            <view class="seg-item {{unit === 'wan' ? 'on' : ''}}" bindtap="onUnit" data-unit="wan">万</view>
+            <view class="seg-item {{unit === 'yuan' ? 'on' : ''}}" bindtap="onUnit" data-unit="yuan">元</view>
+          </view>
+        </view>
+        <view class="note">二手房成交价以网签价为准，网签价是税费计税基础。</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="field">
+        <text class="label">单价（元/㎡）</text>
+        <view class="input-row">
+          <input class="input" type="digit" value="{{unitPriceWan}}" bindinput="onUnitPrice" placeholder="如 20000" />
+          <text class="unit">元/㎡</text>
+        </view>
+      </view>
+    </block>
+    <view class="field">
+      <text class="label">建筑面积（㎡）</text>
+      <view class="input-row">
+        <input class="input input-mini" type="digit" value="{{area}}" bindinput="onArea" placeholder="如 89.5" />
+        <text class="unit">㎡</text>
+      </view>
+      <view class="note">契税 140㎡ 含边界；面积档按建筑面积计。</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">住房情况</view>
+    <view class="field">
+      <text class="label">家庭套数</text>
+      <view class="seg" style="flex: none; width: 400rpx;">
+        <view class="seg-item {{houseCount === 1 ? 'on' : ''}}" bindtap="onHouseCount" data-value="1">家庭唯一住房</view>
+        <view class="seg-item {{houseCount === 2 ? 'on' : ''}}" bindtap="onHouseCount" data-value="2">家庭第二套</view>
+      </view>
+      <view class="note">三套及以上、非住宅、企业购房不适用本表；家庭范围=购房人+配偶+未成年子女。</view>
+    </view>
+    <view class="field">
+      <text class="label">卖方持有年限（年）</text>
+      <view class="input-row">
+        <slider class="slider" min="{{sliderYears.min}}" max="{{sliderYears.max}}" step="{{sliderYears.step}}"
+          value="{{heldYears}}" activeColor="#14513b" block-size="24" show-value
+          bindchanging="onYearsSlide" bindchange="onYearsSlide" />
+        <input class="input input-mini" type="digit" value="{{heldYears}}" bindinput="onYearsInput" />
+        <text class="unit">年</text>
+      </view>
+      <view class="note" wx:if="{{vatJudgment}}">{{vatJudgment}}</view>
+      <view class="note" wx:if="{{incomeJudgment}}">{{incomeJudgment}}</view>
+    </view>
+    <view class="field">
+      <view class="input-row">
+        <view style="flex: 1;">
+          <text class="label">卖方满五唯一（持有满5年且家庭唯一住房）</text>
+          <view class="note" style="margin-top: 0;">满足则个税免征；唯一范围为天津全市。</view>
+        </view>
+        <switch checked="{{fiveUnique}}" bindchange="onFiveUnique" color="#14513b" />
+      </view>
+    </view>
+    <view class="field" wx:if="{{!fiveUnique || heldYears < 5}}">
+      <text class="label">个税征收方式</text>
+      <view class="seg" style="flex: none; width: 400rpx;">
+        <view class="seg-item {{incomeTaxMode === 'assessed' ? 'on' : ''}}" bindtap="onIncomeTaxMode" data-mode="assessed">核定 1%（无原值凭证）</view>
+        <view class="seg-item {{incomeTaxMode === 'actual' ? 'on' : ''}}" bindtap="onIncomeTaxMode" data-mode="actual">查实 20%（差额）</view>
+      </view>
+      <block wx:if="{{incomeTaxMode === 'actual'}}">
+        <view class="field">
+          <text class="label">房屋原值（万）</text>
+          <view class="input-row">
+            <input class="input" type="digit" value="{{originalValueWan}}" bindinput="onOriginalValue" placeholder="如 120" />
+          </view>
+        </view>
+        <view class="field">
+          <text class="label">合理费用（万，可空）</text>
+          <view class="input-row">
+            <input class="input" type="digit" value="{{otherCostWan}}" bindinput="onOtherCost" placeholder="装修、贷款利息等凭证合计" />
+          </view>
+          <view class="note">需提供完税凭证等票据；所得≤0 按免征计。</view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <button class="btn-main" bindtap="calc">开始估算</button>
+  <view class="error-text" wx:if="{{error}}">{{error}}</view>
+
+  <!-- 结果：买方卡 / 卖方卡 / 汇总表 -->
+  <block wx:if="{{result}}">
+    <view class="card result-card" wx:if="{{role !== 'sell'}}">
+      <view class="card-title">买方税费</view>
+      <view class="pair-row">
+        <view class="pair-cell"><text class="pair-label">契税税率</text><text class="pair-num">{{result.buyer.rateText}}</text></view>
+        <view class="pair-cell"><text class="pair-label">计税依据</text><text class="pair-num">{{result.buyer.baseText}} 元</text></view>
+        <view class="pair-cell"><text class="pair-label">契税金额</text><text class="pair-num pair-hl">{{result.buyer.taxText}} 元</text></view>
+      </view>
+      <view class="note">{{result.buyer.note}}</view>
+    </view>
+
+    <view class="card result-card" wx:if="{{role !== 'buy'}}">
+      <view class="card-title">卖方税费</view>
+      <view class="pair-row">
+        <view class="pair-cell"><text class="pair-label">增值税</text><text class="pair-num pair-hl">{{result.seller.vatText}} 元</text></view>
+        <view class="pair-cell"><text class="pair-label">增值税口径</text><text class="pair-num pair-sm">{{result.seller.vatFormula}}</text></view>
+      </view>
+      <view class="pair-row">
+        <view class="pair-cell"><text class="pair-label">个人所得税（{{result.seller.incomeModeText}}）</text><text class="pair-num pair-hl">{{result.seller.incomeText}} 元</text></view>
+      </view>
+      <view class="note">{{result.seller.incomeNote}}</view>
+    </view>
+
+    <view class="card result-card">
+      <view class="card-title">税费汇总（{{role === 'both' ? '买卖双方' : role === 'buy' ? '买方承担' : '卖方承担'}}）</view>
+      <view class="thead">
+        <text class="col-label">税种</text><text class="col-amt">金额（元）</text>
+      </view>
+      <view class="trow" wx:for="{{result.items}}" wx:key="label">
+        <text class="col-label">{{item.label}}</text><text class="col-amt">{{item.taxText}}</text>
+      </view>
+      <view class="total-row">
+        <text>合计</text>
+        <text class="total-num">{{result.totalText}} 元</text>
+      </view>
+      <view class="note">成交价按 {{result.priceText}} 计；实际以税务窗口核定与合同约定承担方为准。</view>
+    </view>
+  </block>
+
+  <view class="card">
+    <view class="card-title" bindtap="toggleNotes">口径说明 {{showNotes ? '▲' : '▼'}}</view>
+    <block wx:if="{{showNotes}}">
+      <view class="note-item" wx:for="{{notes}}" wx:key="title">
+        <text class="note-title">{{item.title}}</text>
+        <text class="note-body">{{item.text}}</text>
+      </view>
+      <view class="disclaimer">{{disclaimer}}</view>
+    </block>
+  </view>
+
+</view>
